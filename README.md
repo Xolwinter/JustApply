@@ -8,6 +8,8 @@ A local web app that helps you write an honest, targeted CV with AI, for jobs in
 3. **CV:** the AI drafts from confirmed facts only. Lines with an unknown number, tool or source are flagged for you to check.
 4. **Form answers:** for websites with their own boxes (mission description, keywords...), get text to copy into each one,
    within its character limit.
+5. **Learn from your changes:** when you correct a CV or an answer by hand, the AI looks for new facts in it. Those you confirm
+   are used in your next applications.
 
 Built with Java 21, Spring Boot and SQLite. The interface is plain HTML, CSS and JavaScript, with no build step.
 

@@ -1,15 +1,20 @@
 import { $, actions, api, h, main, nextStep, savers, screens, select } from "./core.js";
 import { aiButtons, steps } from "./ai.js";
 import { toolHeader } from "./application.js";
+import { learnNext, learnPanel, loadLearn } from "./learn.js";
 
 let job = null, cv = null; // cv = { content, style, accent }
 const at = (path) => path.split(".").reduce((node, key) => node[key], cv.content);
 const url = () => `applications/${job.id}/cv`;
 
 screens["cv/id"] = async (id) => {
-  [job, cv] = await Promise.all([api("GET", "applications/" + id), api("GET", `applications/${id}/cv`)]);
+  [job, cv] = await Promise.all([api("GET", "applications/" + id), api("GET", `applications/${id}/cv`), loadLearn(id, reload)]);
   draw();
 };
+async function reload() {
+  [cv] = await Promise.all([api("GET", url()), loadLearn(job.id, reload)]);
+  draw();
+}
 
 function draw() {
   main.innerHTML = `${toolHeader(job, "cv", "Your CV")}<div id="next">${cv.content ? "" : job.ad ? nextStep("draft your CV from your confirmed facts.")
@@ -20,7 +25,8 @@ function draw() {
       <label>Colour<input type="color" name="accent" value="${h(cv.accent)}"></label></div></form>
       <div class="row gap"><a class="btn main" href="/cv/${job.id}" target="_blank" rel="noopener">Open to print or save as PDF</a><span class="soft small" id="pages"></span></div>
       <p class="flag" id="left"></p>
-      <div class="sheet gap"><iframe title="CV preview"></iframe></div></div></div>` : ""}`;
+      <div class="sheet gap"><iframe title="CV preview"></iframe></div></div></div>` : ""}
+    <div class="gap" id="learn-box"></div>`;
   if (cv.content) { drawEditor(); refreshPreview(); }
 }
 
@@ -45,8 +51,9 @@ function drawEditor() {
     ${skills.map((g, i) => `<div class="block"><strong>${h(g.group)}</strong>${g.items.map((s, j) => line(`skills.${i}.items.${j}`, s, "Skill")).join("")}</div>`).join("")}`;
   const left = lines.filter((l) => l.flags.length && !l.ok).length + experiences.filter((e) => e.title_flags.length && !e.title_ok).length;
   $("#left").textContent = left ? `${left} flagged line${left > 1 ? "s" : ""} still to check before you send this CV.` : "";
-  $("#next").innerHTML = left ? nextStep(`check the ${left === 1 ? "line" : `${left} lines`} in orange. Reword, remove or tick ${left === 1 ? "it" : "each one"}.`)
-    : nextStep("read your CV once more, then save it as a PDF.");
+  $("#learn-box").innerHTML = learnPanel();
+  $("#next").innerHTML = learnNext() || (left ? nextStep(`check the ${left === 1 ? "line" : `${left} lines`} in orange. Reword, remove or tick ${left === 1 ? "it" : "each one"}.`)
+    : nextStep("read your CV once more, then save it as a PDF."));
 }
 
 /** Shows the real printed page, scaled to fit, and estimates its length. */
@@ -70,6 +77,7 @@ function refreshPreview() {
 async function save() {
   const { change, path } = document.activeElement?.dataset ?? {};
   cv = await api("PUT", url(), cv.content);
+  await loadLearn(job.id, reload);
   drawEditor(); refreshPreview();
   if (change) $(`[data-change="${change}"][data-path="${path}"]`)?.focus();
 }
@@ -77,7 +85,7 @@ async function save() {
 steps.draft = {
   id: () => job.id,
   confirm: () => !cv.content || confirm("This replaces the current draft and your edits. Continue?"),
-  received(data) { cv = data; draw(); },
+  received: () => reload(),
 };
 savers.look = async (name, value) => { cv = await api("PATCH", url(), { [name]: value }); refreshPreview(); };
 
@@ -88,7 +96,7 @@ Object.assign(actions, {
   async "cv-title-ok"(button) { at(button.dataset.path).title_ok = true; await save(); },
   async "cv-cut"(button) {
     const parts = button.dataset.path.split("."), last = parts.pop();
-    if (parts.length) at(parts.join(".")).splice(+last, 1); else cv.content[last] = null;
+    if (parts.length) at(parts.join(".")).splice(+last, 1); else cv.content[last] = { text: "", fact_ids: [], ok: false, flags: [], baseline: "" };
     cv.content.skills = cv.content.skills.filter((g) => g.items.length);
     await save();
   },
