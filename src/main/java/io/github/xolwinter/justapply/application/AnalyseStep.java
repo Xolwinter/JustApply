@@ -8,7 +8,6 @@ import io.github.xolwinter.justapply.ai.Prompts;
 import io.github.xolwinter.justapply.library.Fact;
 import io.github.xolwinter.justapply.library.FactRepository;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 /** Compares a job ad with the confirmed facts. */
 @Component
@@ -28,11 +27,11 @@ class AnalyseStep implements AiStep {
             """;
 
     private final JobMaterial material;
-    private final ApplicationRepository applications;
+    private final ApplicationService applications;
     private final FactRepository facts;
     private final AnswerReader reader;
 
-    AnalyseStep(JobMaterial material, ApplicationRepository applications, FactRepository facts, AnswerReader reader) {
+    AnalyseStep(JobMaterial material, ApplicationService applications, FactRepository facts, AnswerReader reader) {
         this.material = material;
         this.applications = applications;
         this.facts = facts;
@@ -50,14 +49,9 @@ class AnalyseStep implements AiStep {
     }
 
     @Override
-    @Transactional
     public ApplicationDetails apply(long id, String answer) {
         Analysis analysis = reader.read(answer, Analysis.class, "requirements")
                 .provenBy(facts.confirmed().stream().map(Fact::id).collect(toSet()));
-        JobApplication a = applications.get(id);
-        applications.update(new JobApplication(id, a.company().isBlank() ? analysis.company() : a.company(),
-                a.role().isBlank() ? analysis.role() : a.role(), a.country(), a.language(), a.ad(), a.created()));
-        applications.saveAnalysis(id, analysis);
-        return applications.details(id);
+        return applications.saveAnalysis(id, analysis);
     }
 }

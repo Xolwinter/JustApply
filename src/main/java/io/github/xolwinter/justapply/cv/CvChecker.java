@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 
 /** Compares each line of a CV with the confirmed facts it cites. */
 @Component
-class CvChecker {
+public class CvChecker {
 
     private final ExperienceRepository experiences;
     private final FactRepository facts;
@@ -37,6 +37,16 @@ class CvChecker {
                         .map(job -> job(job, library.get(job.experienceId()), confirmed)).toList(),
                 cv.skills().stream().map(group -> new SkillGroup(group.group(),
                         group.items().stream().map(item -> skill(item, confirmed)).toList())).toList());
+    }
+
+    /** Checks free text about one experience, or about all of them when the id is null. */
+    public Line check(Line line, Long experienceId) {
+        var usable = facts.confirmed().stream()
+                .filter(f -> experienceId == null || f.experienceId().equals(experienceId))
+                .collect(Collectors.toMap(Fact::id, Function.identity()));
+        String context = experiences.all().stream().filter(e -> experienceId == null || e.id().equals(experienceId))
+                .map(e -> e.title() + " " + e.organisation()).collect(Collectors.joining(" "));
+        return sentence(line, usable, context);
     }
 
     private static Job job(Job job, Experience experience, Map<Long, Fact> confirmed) {

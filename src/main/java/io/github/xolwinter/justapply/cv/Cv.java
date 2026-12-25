@@ -13,7 +13,7 @@ public record Cv(Line headline, Line summary, List<Job> experiences, List<SkillG
      */
     public record Line(String text, List<Long> factIds, boolean ok, List<String> flags) {
 
-        static final Line EMPTY = new Line("", List.of(), false, List.of());
+        public static final Line EMPTY = new Line("", List.of(), false, List.of());
 
         public Line {
             text = requireNonNullElse(text, "").strip();
@@ -21,7 +21,7 @@ public record Cv(Line headline, Line summary, List<Job> experiences, List<SkillG
             flags = requireNonNullElse(flags, List.of());
         }
 
-        Line unapproved() {
+        public Line unapproved() {
             return new Line(text, factIds, false, flags);
         }
     }

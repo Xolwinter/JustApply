@@ -1,19 +1,19 @@
-import { $, actions, api, h, savers, select } from "./core.js";
+import { $, actions, api, h, main, savers, screens, select } from "./core.js";
 import { aiButtons, steps } from "./ai.js";
+import { toolHeader } from "./application.js";
 
 let job = null, cv = null; // cv = { content, style, accent }
 const at = (path) => path.split(".").reduce((node, key) => node[key], cv.content);
 const url = () => `applications/${job.id}/cv`;
 
-/** Fills the CV part of an application page. */
-export async function drawCv(box, application) {
-  job = application;
-  cv = await api("GET", url());
-  draw(box);
-}
+screens["cv/id"] = async (id) => {
+  [job, cv] = await Promise.all([api("GET", "applications/" + id), api("GET", `applications/${id}/cv`)]);
+  draw();
+};
 
-function draw(box = $("#cv")) {
-  box.innerHTML = `<section class="panel"><div class="head" style="margin:0"><h2>Your CV for this job</h2>${aiButtons("draft", cv.content ? "Write a new draft" : "Draft my CV")}</div></section>
+function draw() {
+  main.innerHTML = `${toolHeader(job, "cv", "Your CV")}
+    <section class="panel"><div class="head" style="margin:0"><h2>${cv.content ? "Not happy with it?" : "Start from your confirmed facts"}</h2>${aiButtons("draft", cv.content ? "Write a new draft" : "Draft my CV")}</div></section>
     ${cv.content ? `<div class="two gap"><div class="panel" id="editor"></div><div class="sticky"><form data-save="look"><div class="grid">
       ${select("Style", "style", cv.style, { modern: "Modern", classic: "Classic", compact: "Compact" })}
       <label>Colour<input type="color" name="accent" value="${h(cv.accent)}"></label></div></form>
@@ -47,8 +47,7 @@ function drawEditor() {
 }
 
 /** Shows the real printed page, scaled to fit, and estimates its length. */
-export function refreshPreview(application = job) {
-  job = application;
+function refreshPreview() {
   const frame = $("iframe"), sheet = $(".sheet");
   if (!frame) return;
   const canada = job.country === "CA", px = 96 / 25.4, margin = 15 * px;

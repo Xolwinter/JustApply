@@ -3,8 +3,11 @@
 A local web app that helps you write an honest, targeted CV with AI, for jobs in France and Canada.
 
 1. **Library:** tell each experience in your own words. The AI extracts facts and asks what is missing. You confirm what is true.
-2. **Apply:** paste a job ad and see what your facts cover, partly cover or do not cover.
+2. **Apply:** give the link and text of a job ad, and see what your facts cover, partly cover or do not cover. Choose what
+   the website asks for: a CV, text boxes, or both. The app remembers it for the next job on that website.
 3. **CV:** the AI drafts from confirmed facts only. Lines with an unknown number, tool or source are flagged for you to check.
+4. **Form answers:** for websites with their own boxes (mission description, keywords...), get text to copy into each one,
+   within its character limit.
 
 Built with Java 21, Spring Boot and SQLite. The interface is plain HTML, CSS and JavaScript, with no build step.
 

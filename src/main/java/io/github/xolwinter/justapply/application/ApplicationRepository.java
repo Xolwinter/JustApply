@@ -26,27 +26,33 @@ public class ApplicationRepository {
     }
 
     public JobApplication get(long id) {
-        return jdbc.sql("SELECT id, company, role, country, language, ad, created FROM applications WHERE id = ?")
+        return jdbc.sql("SELECT id, company, role, country, language, ad, url, needs, created FROM applications WHERE id = ?")
                 .param(id).query(JobApplication.class).optional().orElseThrow(UserError::notFound);
     }
 
-    ApplicationDetails details(long id) {
-        Analysis analysis = jdbc.sql("SELECT analysis FROM applications WHERE id = ? AND analysis IS NOT NULL")
+    /** Null until the ad has been compared. */
+    Analysis analysis(long id) {
+        return jdbc.sql("SELECT analysis FROM applications WHERE id = ? AND analysis IS NOT NULL")
                 .param(id).query(String.class).optional()
                 .map(text -> json.readValue(text, Analysis.class)).orElse(null);
-        return new ApplicationDetails(get(id), analysis);
     }
 
     long add(JobApplication a) {
         var key = new GeneratedKeyHolder();
-        jdbc.sql("INSERT INTO applications (company, role, country, language, ad) VALUES (?, ?, ?, ?, ?)")
-                .params(a.company(), a.role(), a.country().name(), a.language().name(), a.ad()).update(key);
+        jdbc.sql("INSERT INTO applications (company, role, country, language, ad, url) VALUES (?, ?, ?, ?, ?, ?)")
+                .params(a.company(), a.role(), a.country().name(), a.language().name(), a.ad(), a.url())
+                .update(key);
         return key.getKey().longValue();
     }
 
     void update(JobApplication a) {
-        jdbc.sql("UPDATE applications SET company = ?, role = ?, country = ?, language = ?, ad = ? WHERE id = ?")
-                .params(a.company(), a.role(), a.country().name(), a.language().name(), a.ad(), a.id()).update();
+        jdbc.sql("UPDATE applications SET company = ?, role = ?, country = ?, language = ?, ad = ?, url = ? WHERE id = ?")
+                .params(a.company(), a.role(), a.country().name(), a.language().name(), a.ad(), a.url(), a.id())
+                .update();
+    }
+
+    void saveNeeds(long id, Needs needs) {
+        jdbc.sql("UPDATE applications SET needs = ? WHERE id = ?").params(needs.name(), id).update();
     }
 
     void saveAnalysis(long id, Analysis analysis) {
