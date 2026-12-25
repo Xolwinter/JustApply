@@ -14,10 +14,21 @@ Needs Java 21 or later.
 
 Then open http://localhost:8765. Set `PORT` to use another port.
 
+## Connect an AI (optional)
+
+- **No setup:** choose "Use my own chat", copy the prompt into any assistant, and paste its answer back.
+- **Claude API, or an OpenAI-compatible server such as Ollama:** copy `.env.example` to `.env`, fill it in, and restart.
+
+The AI proposes facts with a quote from your own text. The app checks that the quote exists, and nothing counts until
+you confirm it.
+
 ## Your data
 
 Everything is stored in `data/justapply.db` on your computer. Git ignores it, along with `.env`.
 The app only accepts connections from the computer it runs on.
+
+Your name and contact details are not added to prompts. Your experiences are, so anything you write there reaches the AI
+you use. In **Profile**, list client names to replace before a prompt leaves the app.
 
 ## Develop
 

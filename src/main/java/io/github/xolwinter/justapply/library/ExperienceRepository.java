@@ -24,7 +24,8 @@ public class ExperienceRepository {
         return jdbc.sql("""
                 SELECT e.*,
                   (SELECT count(*) FROM facts WHERE experience_id = e.id AND status = 'CONFIRMED') AS confirmed,
-                  (SELECT count(*) FROM facts WHERE experience_id = e.id AND status = 'PROPOSED') AS proposed
+                  (SELECT count(*) FROM facts WHERE experience_id = e.id AND status = 'PROPOSED') AS proposed,
+                  (SELECT count(*) FROM questions WHERE experience_id = e.id AND status = 'OPEN') AS open_questions
                 FROM experiences e ORDER BY start DESC, id DESC
                 """).query(ExperienceSummary.class).list();
     }
