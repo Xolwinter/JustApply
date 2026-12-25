@@ -27,7 +27,7 @@ you confirm it.
 Everything is stored in `data/justapply.db` on your computer. Git ignores it, along with `.env`.
 The app only accepts connections from the computer it runs on.
 
-Your name and contact details are not added to prompts. Your experiences are, so anything you write there reaches the AI
+Your name and contact details are not added to prompts. Your experiences and the job ad are, so anything you write there reaches the AI
 you use. In **Profile**, list client names to replace before a prompt leaves the app.
 
 ## Develop
