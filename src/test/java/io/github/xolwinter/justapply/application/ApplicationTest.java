@@ -41,6 +41,32 @@ class ApplicationTest extends ApiTest {
     }
 
     @Test
+    void factsGoToTheAiWithTheirOrigin() throws Exception {
+        ok("PUT", "/api/profile", Map.of("hide", "BigCorp => a retailer"));
+        long experience = ok("POST", "/api/experiences", Map.of("raw", "I wrote the import scripts.")).get("id").asLong();
+        String enhance = "/api/ai/enhance/" + experience + "/paste";
+        long question = ok("POST", enhance, Map.of("text", """
+                {"facts": [], "questions": [{"question": "What changed?"}]}""")).get("questions").get(0).get("id").asLong();
+        ok("PATCH", "/api/questions/" + question, Map.of("status", "answered",
+                "answer", "BigCorp stopped typing orders by hand. It took two days a month."));
+        var facts = ok("POST", enhance, Map.of("text", """
+                {"facts": [{"text": "Removed manual entry", "quote": "a retailer stopped typing orders by hand"},
+                           {"text": "Wrote scripts", "quote": "wrote the import scripts"},
+                           {"text": "Used SAP", "quote": "invented"},
+                           {"text": "Not reviewed", "quote": "It took two days"}]}""")).get("facts");
+        for (int i = 0; i < 3; i++) {
+            ok("PATCH", "/api/facts/" + facts.get(i).get("id").asLong(), Map.of("status", "confirmed"));
+        }
+
+        assertThat(get("/api/ai/analyse/" + create("Ad") + "/prompt").get("prompt").asString())
+                .contains("Removed manual entry\n    origin: asked \"What changed?\", the candidate answered "
+                        + "\"a retailer stopped typing orders by hand. It took two days a month.\"")
+                .contains("Wrote scripts\n    origin: \"wrote the import scripts\"")
+                .contains("Used SAP\n</facts>")
+                .doesNotContain("Not reviewed", "invented", "BigCorp");
+    }
+
+    @Test
     void editsAndDeletes() throws Exception {
         long id = create("Ad");
         var edited = ok("PATCH", "/api/applications/" + id, Map.of("language", "fr"));
