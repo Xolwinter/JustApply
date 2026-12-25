@@ -23,7 +23,7 @@ Object.assign(actions, {
     button.textContent = "Working, this can take a minute…";
     try {
       const data = await api("POST", url(name) + "/run");
-      if (location.hash === page) steps[name].received(data); // the person may have moved on meanwhile
+      if (location.hash === page) await steps[name].received(data); // the person may have moved on meanwhile
     } finally { button.textContent = label; }
   },
   async chat(button) {
@@ -39,7 +39,7 @@ Object.assign(actions, {
   async copy() { await navigator.clipboard.writeText($("#prompt").value); toast("Prompt copied"); },
   async paste(button) {
     const name = button.dataset.step, data = await api("POST", url(name) + "/paste", { text: $("#reply").value });
-    dialog.close(); steps[name].received(data);
+    dialog.close(); await steps[name].received(data);
   },
   close() { dialog.close(); },
 });
