@@ -1,0 +1,10 @@
+<th:block th:fragment="sections(list)">
+<section th:each="section : ${list}">
+  <h2 th:text="${section.title}"></h2>
+  <article th:each="entry : ${section.entries}">
+    <div class="top"><strong th:text="${entry.title}"></strong><span th:text="${entry.period}"></span></div>
+    <div class="employer" th:unless="${entry.employer.isEmpty()}" th:text="${entry.employer}"></div>
+    <ul th:unless="${entry.bullets.isEmpty()}"><li th:each="bullet : ${entry.bullets}" th:text="${bullet}"></li></ul>
+  </article>
+</section>
+</th:block>

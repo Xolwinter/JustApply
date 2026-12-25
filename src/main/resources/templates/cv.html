@@ -1,0 +1,31 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${cv.lang}">
+<head>
+<meta charset="utf-8">
+<title th:text="${cv.documentTitle}">CV</title>
+<link rel="stylesheet" href="/cv.css">
+<style th:utext="${cv.pageCss}"></style>
+</head>
+<body th:class="${cv.styleClass}">
+<header>
+  <h1 th:text="${cv.name}">Name</h1>
+  <p class="headline" th:text="${cv.headline}">Headline</p>
+  <div class="contact"><span th:each="item : ${cv.contact}" th:text="${item}"></span></div>
+</header>
+<p class="summary" th:unless="${cv.summary.isEmpty()}" th:text="${cv.summary}"></p>
+
+<th:block th:replace="~{cv-sections :: sections(${cv.work})}"></th:block>
+
+<section th:unless="${cv.skills.isEmpty()}">
+  <h2 th:text="${cv.skillsTitle}"></h2>
+  <p class="plain" th:each="skill : ${cv.skills}"><strong th:text="${skill.group}"></strong><span th:text="${skill.items}"></span></p>
+</section>
+
+<th:block th:replace="~{cv-sections :: sections(${cv.background})}"></th:block>
+
+<section th:unless="${cv.languages.isBlank()}">
+  <h2 th:text="${cv.languagesTitle}"></h2>
+  <p class="plain" th:text="${cv.languages}"></p>
+</section>
+</body>
+</html>

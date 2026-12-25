@@ -1,0 +1,29 @@
+/* The printed CV: one column, plain text order, so recruitment software can read it. */
+@page{margin:15mm 16mm}
+*{box-sizing:border-box;margin:0;padding:0}
+body{color:#1c1f1e;line-height:1.4;overflow-wrap:break-word}
+.headline{font-size:1.18em;margin-top:2pt}
+.contact{display:flex;flex-wrap:wrap;gap:0 12pt;margin-top:4pt;color:#444}
+.summary{margin-top:9pt}
+h2{margin-top:13pt;break-after:avoid}
+article{margin-top:7pt}
+.top{display:flex;justify-content:space-between;gap:12pt;break-after:avoid}
+.top span{white-space:nowrap;color:#444}.employer{color:#444}
+ul{margin:2pt 0 0 13pt}li{margin-top:1.5pt;break-inside:avoid}
+.plain{margin-top:3pt}
+@media screen{html{background:#fff}body{width:var(--w);min-height:var(--h);padding:15mm 16mm;margin:0 auto}}
+
+.modern{font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;font-size:11pt}
+.modern h1{font-size:25pt;letter-spacing:-.01em}
+.modern h2{color:var(--accent);font-size:12.5pt}
+.modern header{border-bottom:2.5pt solid var(--accent);padding-bottom:9pt}
+
+.classic{font-family:Cambria,Georgia,"Times New Roman",serif;font-size:11pt}
+.classic header{text-align:center}.classic .contact{justify-content:center}
+.classic h1{font-size:22pt;font-weight:600}
+.classic h2{font-size:12pt;border-bottom:.75pt solid var(--accent);padding-bottom:2pt}
+
+.compact{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.32}
+.compact h1{font-size:19pt}
+.compact h2{font-size:11pt;color:var(--accent);margin-top:9pt}
+.compact article{margin-top:5pt}
