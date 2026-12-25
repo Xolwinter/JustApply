@@ -9,11 +9,12 @@ export const main = $("#main"), dialog = $("#dialog");
 export const h = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export async function api(method, path, body) {
+  const upload = body instanceof FormData; // the browser then writes the content type itself
   let res;
   try {
     res = await fetch("/api/" + path, {
-      method, headers: { "X-JustApply": "1", "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      method, headers: { "X-JustApply": "1", ...(upload ? {} : { "Content-Type": "application/json" }) },
+      body: body === undefined || upload ? body : JSON.stringify(body),
     });
   } catch { throw new Error("The app is not running any more. Start it again."); }
   const data = await res.json().catch(() => ({}));
@@ -65,7 +66,7 @@ document.addEventListener("change", (event) => {
 let home;
 function route() {
   const [, name = home, id] = location.hash.split("/");
-  const section = ["cv", "form"].includes(name) ? "apply" : name;
+  const section = { cv: "apply", form: "apply", import: "library" }[name] ?? name;
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === section));
   enqueue(async () => {
     const screen = screens[id ? name + "/id" : name];

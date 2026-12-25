@@ -4,6 +4,8 @@ server:
 
 spring:
   application.name: JustApply
+  servlet.multipart.max-file-size: 10MB
+  servlet.multipart.max-request-size: 10MB
   main.banner-mode: "off"
   datasource:
     url: jdbc:sqlite:data/justapply.db?foreign_keys=on

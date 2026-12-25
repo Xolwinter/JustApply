@@ -10,6 +10,7 @@ import io.github.xolwinter.justapply.library.ExperienceRepository;
 import io.github.xolwinter.justapply.library.Kind;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,6 +57,12 @@ public class FormService {
         jdbc.sql("INSERT OR REPLACE INTO forms (application_id, fields) VALUES (?, ?)")
                 .params(applicationId, json.writeValueAsString(form)).update();
         return get(applicationId);
+    }
+
+    /** Rewrites every answer, always in the same order. */
+    public void mapAnswers(long applicationId, BiFunction<Long, Line, Line> change) {
+        save(applicationId, new Form(get(applicationId).fields().stream()
+                .map(f -> f.with(change.apply(f.experienceId(), f.answer()))).toList()));
     }
 
     private Line checked(FormField field) {

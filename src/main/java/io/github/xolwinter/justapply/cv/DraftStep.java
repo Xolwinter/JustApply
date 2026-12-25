@@ -74,7 +74,7 @@ class DraftStep implements AiStep {
 
     @Override
     public CvView apply(long id, String answer) {
-        return cvs.save(id, reader.read(answer, Cv.class, "experiences").unapproved());
+        return cvs.save(id, reader.read(answer, Cv.class, "experiences").asWritten());
     }
 
     private static String language(Country country, Language language) {

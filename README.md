@@ -3,11 +3,14 @@
 A local web app that helps you write an honest, targeted CV with AI, for jobs in France and Canada.
 
 1. **Library:** tell each experience in your own words. The AI extracts facts and asks what is missing. You confirm what is true.
+   To start faster, import an existing CV (PDF, Word or text): the AI splits it into experiences for you to correct and add.
 2. **Apply:** give the link and text of a job ad, and see what your facts cover, partly cover or do not cover. Choose what
    the website asks for: a CV, text boxes, or both. The app remembers it for the next job on that website.
 3. **CV:** the AI drafts from confirmed facts only. Lines with an unknown number, tool or source are flagged for you to check.
 4. **Form answers:** for websites with their own boxes (mission description, keywords...), get text to copy into each one,
    within its character limit.
+5. **Learn from your changes:** when you correct a CV or an answer by hand, the AI looks for new facts in it. Those you confirm
+   are used in your next applications.
 
 Built with Java 21, Spring Boot and SQLite. The interface is plain HTML, CSS and JavaScript, with no build step.
 
@@ -34,7 +37,8 @@ you confirm it.
 Everything is stored in `data/justapply.db` on your computer. Git ignores it, along with `.env`.
 The app only accepts connections from the computer it runs on.
 
-Your name and contact details are not added to prompts. Your experiences and the job ad are, so anything you write there reaches the AI
+Your name and contact details are not added to prompts. Emails, phone numbers and the name in your profile are removed from
+an imported CV, but an address is not recognised: read the text before sending it. Your experiences and the job ad are, so anything you write there reaches the AI
 you use. In **Profile**, list client names to replace before a prompt leaves the app.
 
 The checks catch unknown numbers, names and tools. They cannot catch every exaggeration, so read each line before you
