@@ -20,12 +20,12 @@ import org.springframework.web.bind.annotation.RestController;
 class BackupController {
 
     record Entry(Kind kind, String title, String organisation, String location, String start, String end, String raw,
-                 List<Fact> facts) {
+                 List<Fact> facts, List<Question> questions) {
 
         static Entry of(ExperienceDetails d) {
             Experience e = d.experience();
             return new Entry(e.kind(), e.title(), e.organisation(), e.location(), e.start(), e.end(), e.raw(),
-                    d.facts());
+                    d.facts(), d.questions());
         }
 
         Experience experience() {
@@ -39,13 +39,15 @@ class BackupController {
     private final LibraryService library;
     private final ExperienceRepository experiences;
     private final FactRepository facts;
+    private final QuestionRepository questions;
     private final ProfileRepository profiles;
 
     BackupController(LibraryService library, ExperienceRepository experiences, FactRepository facts,
-                     ProfileRepository profiles) {
+                     QuestionRepository questions, ProfileRepository profiles) {
         this.library = library;
         this.experiences = experiences;
         this.facts = facts;
+        this.questions = questions;
         this.profiles = profiles;
     }
 
@@ -70,6 +72,7 @@ class BackupController {
         for (Entry entry : backup.experiences()) {
             long id = experiences.add(entry.experience());
             requireNonNullElse(entry.facts(), List.<Fact>of()).forEach(fact -> facts.add(id, fact));
+            requireNonNullElse(entry.questions(), List.<Question>of()).forEach(q -> questions.add(id, q));
         }
         return Map.of("added", backup.experiences().size());
     }

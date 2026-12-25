@@ -11,3 +11,13 @@ spring:
   jackson.property-naming-strategy: SNAKE_CASE
 
 logging.level.root: warn
+
+---
+# Optional AI connection, read from environment variables or from a .env file.
+spring.config.import: optional:file:.env[.properties]
+
+justapply.ai:
+  provider: ${LLM_PROVIDER:}
+  base-url: ${LLM_BASE_URL:}
+  model: ${LLM_MODEL:}
+  api-key: ${LLM_API_KEY:}

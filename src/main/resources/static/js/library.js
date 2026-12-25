@@ -1,4 +1,5 @@
 import { $, actions, api, enqueue, field, h, main, savers, screens, select, toast } from "./core.js";
+import { aiButtons, steps } from "./ai.js";
 
 const KINDS = { job: "Job", project: "Project", education: "Education", certification: "Certification", volunteering: "Volunteering" };
 const DATE = 'pattern="\\d{4}(-\\d{2})?" title="Write dates as 2024-09."';
@@ -12,7 +13,8 @@ screens.library = async () => {
     ${list.length ? `<div class="items">${list.map((e) => `<a class="item" href="#/library/${e.id}">
       <div><strong>${h(e.title || "Untitled")}</strong>
       <div class="soft small">${h([KINDS[e.kind], e.organisation, [e.start, e.end].filter(Boolean).join(" to ")].filter(Boolean).join(" · "))}</div></div>
-      <div class="row">
+      <div class="row">${e.proposed ? `<span class="tag warn">${e.proposed} to review</span>` : ""}
+      ${e.open_questions ? `<span class="tag warn">${e.open_questions} question${e.open_questions > 1 ? "s" : ""}</span>` : ""}
       <span class="tag">${e.confirmed} fact${e.confirmed === 1 ? "" : "s"}</span></div></a>`).join("")}</div>`
     : `<div class="panel empty"><h2>Nothing here yet</h2><p>Start with one job, project or degree. Tell it in your own words, as messy as you like. You will clean it up in the next step.</p>${add}</div>`}`;
 };
@@ -24,10 +26,29 @@ screens["library/id"] = async (id) => {
 };
 
 const fact = (f, buttons) => `<li class="fact" data-fact="${f.id}"><div><span class="tag">${h(f.category)}</span>
-  <textarea rows="1" data-change="fact-text" data-id="${f.id}" aria-label="Fact">${h(f.text)}</textarea></div><div class="row">${buttons}</div></li>`;
+  <textarea rows="1" data-change="fact-text" data-id="${f.id}" aria-label="Fact">${h(f.text)}</textarea></div><div class="row">${buttons}</div>
+  ${f.grounded ? "" : `<div class="flag">Not found in your text. Confirm only if it is true.</div>`}</li>`;
+
+// Marks the passages quoted by the facts. When two overlap, the first one wins.
+function highlighted(raw, facts) {
+  const spans = [], low = raw.toLowerCase();
+  for (const f of facts) {
+    const at = f.quote && f.status !== "rejected" ? low.indexOf(f.quote.toLowerCase()) : -1;
+    if (at >= 0) spans.push([at, at + f.quote.length, f.id]);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  let out = "", from = 0;
+  for (const [start, end, id] of spans) {
+    if (start < from) continue;
+    out += h(raw.slice(from, start)) + `<mark data-mark="${id}">${h(raw.slice(start, end))}</mark>`; from = end;
+  }
+  return out + h(raw.slice(from));
+}
 
 function draw() {
-  const e = exp, confirmed = e.facts.filter((f) => f.status === "confirmed");
+  const e = exp, by = (status) => e.facts.filter((f) => f.status === status);
+  const confirmed = by("confirmed"), proposed = by("proposed"), solid = proposed.filter((f) => f.grounded).length;
+  const open = e.questions.filter((q) => q.status === "open"), answered = e.questions.filter((q) => q.status === "answered");
   main.innerHTML = `<div class="head"><h1>${h(e.title || "New experience")}</h1>
     <button class="quiet danger" data-act="del-exp">Delete</button></div>
     <form class="panel" data-save="exp"><div class="grid">${select("Type", "kind", e.kind, KINDS)}
@@ -35,15 +56,32 @@ function draw() {
       ${field("Start", "start", e.start, `placeholder="2024-09" ${DATE}`)}${field("End (empty if ongoing)", "end", e.end, `placeholder="2026-12" ${DATE}`)}</div></form>
     <div class="two gap"><div>
       <section class="panel"><div class="head" style="margin:0"><h2>In your words</h2>${e.raw ? `<button class="quiet" data-act="raw">${editingRaw ? "Done" : "Edit"}</button>` : ""}</div>
-        ${editingRaw ? `<form data-save="exp"><textarea name="raw" rows="13" aria-label="Your story" placeholder="What was the situation? What did you do yourself? With which tools? What changed at the end?">${h(e.raw)}</textarea></form>`
-        : `<div class="source">${h(e.raw)}</div>`}</section>
+        ${editingRaw ? `<form data-save="exp"><textarea name="raw" rows="13" aria-label="Your story" placeholder="What was the situation? What did you do yourself? With which tools? What changed at the end?">${h(e.raw)}</textarea></form>
+        <p class="soft small gap">The AI reads this text but never changes it.</p>`
+        : `<div class="source">${highlighted(e.raw, e.facts)}</div>`}
+        <div class="gap">${aiButtons("enhance", e.facts.length ? "Look again" : "Find facts and gaps")}</div></section>
+      ${answered.length ? `<section class="panel"><h2>Your answers</h2><ul class="list">${answered.map((q) => `<li><div class="soft small">${h(q.question)}</div>${h(q.answer)}
+        <button class="quiet small" data-act="reopen" data-id="${q.id}">Change</button></li>`).join("")}</ul></section>` : ""}
     </div><div>
+      ${open.length ? `<section class="panel"><h2>What is missing</h2><ul class="list">${open.map((q) => `<li><label>${h(q.question)}<textarea rows="2" id="q${q.id}">${h(q.answer)}</textarea></label>
+        ${q.why ? `<p class="soft small">${h(q.why)}</p>` : ""}<div class="row"><button data-act="answer" data-id="${q.id}">Save answer</button><button class="quiet" data-act="skip" data-id="${q.id}">Skip</button></div></li>`).join("")}</ul>
+        <p class="soft small">After answering, look again to turn your answers into facts.</p></section>` : ""}
+      ${proposed.length ? `<section class="panel"><div class="head" style="margin:0"><h2>Is this true?</h2>${solid > 1 ? `<button data-act="confirm-all">Confirm the ${solid} found in your text</button>` : ""}</div>
+        <ul class="list">${proposed.map((f) => fact(f, `<button data-act="fact" data-id="${f.id}" data-status="confirmed">Yes</button><button class="quiet" data-act="fact" data-id="${f.id}" data-status="rejected">No</button>`)).join("")}</ul></section>` : ""}
       <section class="panel"><h2>Confirmed facts</h2><p class="soft small">Your CVs are written from these only.</p>
         ${confirmed.length ? `<ul class="list">${confirmed.map((f) => fact(f, `<button class="quiet danger" data-act="fact" data-id="${f.id}" data-status="rejected">Remove</button>`)).join("")}</ul>` : ""}
         <form class="row gap" data-submit="add-fact"><input name="text" aria-label="New fact" placeholder="Add a fact yourself" style="flex:1 1 200px"><button>Add</button></form></section>
     </div></div>`;
 }
 const show = (data) => { exp = data; draw(); };
+
+steps.enhance = {
+  id: () => exp.id,
+  received(data) {
+    editingRaw = false; show(data);
+    toast(`${data.facts.filter((f) => f.status === "proposed").length} facts to review`);
+  },
+};
 
 savers.exp = async (name, value) => {
   exp = await api("PATCH", "experiences/" + exp.id, { [name]: value });
@@ -53,13 +91,21 @@ savers.exp = async (name, value) => {
 Object.assign(actions, {
   async "add-exp"() { location.hash = "#/library/" + (await api("POST", "experiences", {})).id; },
   async "del-exp"() {
-    if (!confirm("Delete this experience and its facts? This cannot be undone.")) return;
+    if (!confirm("Delete this experience, its facts and answers? This cannot be undone.")) return;
     await api("DELETE", "experiences/" + exp.id); location.hash = "#/library";
   },
   raw() { editingRaw = !editingRaw; draw(); if (editingRaw) $("textarea[name=raw]").focus(); },
   async "add-fact"(form) { show(await api("POST", `experiences/${exp.id}/facts`, { text: form.elements.text.value })); $("[data-submit] input").focus(); },
   async "fact-text"(input) { exp = await api("PATCH", "facts/" + input.dataset.id, { text: input.value }); },
   async fact(button) { show(await api("PATCH", "facts/" + button.dataset.id, { status: button.dataset.status })); },
+  async "confirm-all"() {
+    let last;
+    for (const f of exp.facts.filter((f) => f.status === "proposed" && f.grounded)) last = await api("PATCH", "facts/" + f.id, { status: "confirmed" });
+    show(last);
+  },
+  async answer(button) { show(await api("PATCH", "questions/" + button.dataset.id, { answer: $("#q" + button.dataset.id).value, status: "answered" })); },
+  async skip(button) { show(await api("PATCH", "questions/" + button.dataset.id, { status: "skipped" })); },
+  async reopen(button) { show(await api("PATCH", "questions/" + button.dataset.id, { status: "open" })); },
   import() {
     const input = Object.assign(document.createElement("input"), { type: "file", accept: ".json" });
     input.onchange = () => enqueue(async () => {
@@ -70,3 +116,10 @@ Object.assign(actions, {
     input.click();
   },
 });
+
+// Pointing at a fact shows where it comes from in the text.
+for (const [event, on] of [["pointerover", true], ["pointerout", false], ["focusin", true], ["focusout", false]])
+  document.addEventListener(event, (e) => {
+    const item = e.target.closest?.("[data-fact]");
+    if (item) $(`[data-mark="${item.dataset.fact}"]`)?.classList.toggle("hot", on);
+  });

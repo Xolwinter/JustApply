@@ -56,4 +56,9 @@ class LibraryController {
     ExperienceDetails editFact(@PathVariable long id, @RequestBody Fact.Change change) {
         return library.editFact(id, change);
     }
+
+    @PatchMapping("/questions/{id}")
+    ExperienceDetails answer(@PathVariable long id, @RequestBody Question.Change change) {
+        return library.answer(id, change);
+    }
 }

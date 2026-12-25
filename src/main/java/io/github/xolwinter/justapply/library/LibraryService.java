@@ -1,6 +1,11 @@
 package io.github.xolwinter.justapply.library;
 
+import static java.util.stream.Collectors.toSet;
+
 import io.github.xolwinter.justapply.web.UserError;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,14 +15,16 @@ public class LibraryService {
 
     private final ExperienceRepository experiences;
     private final FactRepository facts;
+    private final QuestionRepository questions;
 
-    LibraryService(ExperienceRepository experiences, FactRepository facts) {
+    LibraryService(ExperienceRepository experiences, FactRepository facts, QuestionRepository questions) {
         this.experiences = experiences;
         this.facts = facts;
+        this.questions = questions;
     }
 
     public ExperienceDetails details(long id) {
-        return new ExperienceDetails(experiences.get(id), facts.of(id));
+        return new ExperienceDetails(experiences.get(id), facts.of(id), questions.of(id));
     }
 
     ExperienceDetails create(Experience experience) {
@@ -46,5 +53,32 @@ public class LibraryService {
         Fact fact = facts.get(factId);
         facts.update(change.applyTo(fact));
         return details(fact.experienceId());
+    }
+
+    ExperienceDetails answer(long questionId, Question.Change change) {
+        Question question = change.applyTo(questions.get(questionId));
+        if (question.status() == Question.Status.ANSWERED && question.answer().isEmpty()) {
+            throw UserError.badRequest("Write an answer, or skip the question.");
+        }
+        questions.update(question);
+        return details(question.experienceId());
+    }
+
+    /** Swaps the suggestions not yet handled for new ones. Everything the person already decided stays. */
+    public ExperienceDetails replaceSuggestions(long experienceId, List<Fact> newFacts, List<Question> newQuestions) {
+        experiences.get(experienceId);
+        facts.deleteProposed(experienceId);
+        questions.deleteOpen(experienceId);
+        Set<String> knownFacts = facts.of(experienceId).stream().map(f -> key(f.text())).collect(toSet());
+        newFacts.stream().filter(f -> !f.text().isEmpty() && knownFacts.add(key(f.text())))
+                .forEach(f -> facts.add(experienceId, f));
+        Set<String> knownQuestions = questions.of(experienceId).stream().map(q -> key(q.question())).collect(toSet());
+        newQuestions.stream().filter(q -> !q.question().isEmpty() && knownQuestions.add(key(q.question())))
+                .forEach(q -> questions.add(experienceId, q));
+        return details(experienceId);
+    }
+
+    private static String key(String text) {
+        return text.toLowerCase(Locale.ROOT);
     }
 }

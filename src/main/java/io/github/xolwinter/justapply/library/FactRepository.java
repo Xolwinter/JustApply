@@ -37,6 +37,10 @@ public class FactRepository {
                 .update();
     }
 
+    void deleteProposed(long experienceId) {
+        jdbc.sql("DELETE FROM facts WHERE experience_id = ? AND status = 'PROPOSED'").param(experienceId).update();
+    }
+
     void update(Fact f) {
         jdbc.sql("UPDATE facts SET text = ?, status = ? WHERE id = ?").params(f.text(), f.status().name(), f.id())
                 .update();
