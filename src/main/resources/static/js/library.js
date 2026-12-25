@@ -1,8 +1,8 @@
 import { $, actions, api, enqueue, field, h, main, nextStep, savers, screens, select, toast } from "./core.js";
 import { aiButtons, steps } from "./ai.js";
 
-const KINDS = { job: "Job", project: "Project", education: "Education", certification: "Certification", volunteering: "Volunteering" };
-const DATE = 'pattern="\\d{4}(-\\d{2})?" title="Write dates as 2024-09."';
+export const KINDS = { job: "Job", project: "Project", education: "Education", certification: "Certification", volunteering: "Volunteering" };
+export const DATE = 'pattern="\\d{4}(-\\d{2})?" title="Write dates as 2024-09."';
 const DEGREES = ["education", "certification"]; // complete without a story or facts
 let exp = null, editingRaw = false;
 const revisited = new Set(); // handled questions the person has opened again
@@ -15,14 +15,14 @@ screens.library = async () => {
     ? nextStep(`finish “${h(unfinished.title || "Untitled")}”.`, `<a class="btn main" href="#/library/${unfinished.id}">Open it</a>`)
     : nextStep("your library is ready. Add another experience, or apply for a job.", `<button class="main" data-act="add-job">Create an application</button>`);
   main.innerHTML = `<div class="head"><h1>Your library</h1>
-    <div class="row"><button class="quiet" data-act="import">Import</button><a class="btn quiet" href="/api/export">Export</a>${add}</div></div>${next}
+    <div class="row"><button class="quiet" data-act="import">Restore a backup</button><a class="btn quiet" href="/api/export">Back up</a><a class="btn" href="#/import">Import a CV</a>${add}</div></div>${next}
     ${list.length ? `<div class="items">${list.map((e) => `<a class="item" href="#/library/${e.id}">
       <div><strong>${h(e.title || "Untitled")}</strong>
       <div class="soft small">${h([KINDS[e.kind], e.organisation, [e.start, e.end].filter(Boolean).join(" to ")].filter(Boolean).join(" · "))}</div></div>
       <div class="row">${e.proposed ? `<span class="tag warn">${e.proposed} to review</span>` : ""}
       ${e.open_questions ? `<span class="tag warn">${e.open_questions} question${e.open_questions > 1 ? "s" : ""}</span>` : ""}
       <span class="tag">${e.confirmed} fact${e.confirmed === 1 ? "" : "s"}</span></div></a>`).join("")}</div>`
-    : `<div class="panel empty"><h2>Nothing here yet</h2><p>Start with one job, project or degree. Tell it in your own words, as messy as you like. You will clean it up in the next step.</p>${add}</div>`}`;
+    : `<div class="panel empty"><h2>Nothing here yet</h2><p>Start with one job, project or degree. Tell it in your own words, as messy as you like. You will clean it up in the next step.</p><div class="row" style="justify-content:center">${add}<a class="btn" href="#/import">Import a CV</a></div></div>`}`;
 };
 
 screens["library/id"] = async (id) => {

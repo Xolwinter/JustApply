@@ -27,7 +27,7 @@ public class LibraryService {
         return new ExperienceDetails(experiences.get(id), facts.of(id), questions.of(id), questions.countUnused(id));
     }
 
-    ExperienceDetails create(Experience experience) {
+    public ExperienceDetails create(Experience experience) {
         return details(experiences.add(experience));
     }
 
