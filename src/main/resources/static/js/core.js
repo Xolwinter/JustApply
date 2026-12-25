@@ -28,6 +28,9 @@ export function toast(text, bad = false) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = ""), bad ? 7000 : 2200);
 }
 
+/** The line at the top of a page that says what to do now. */
+export const nextStep = (text, action = "") => `<div class="next"><p><strong>Next step:</strong> ${text}</p>${action}</div>`;
+
 export const field = (label, name, value, attrs = "") => `<label>${label}<input name="${name}" value="${h(value)}" ${attrs}></label>`;
 export const select = (label, name, value, options) => `<label>${label}<select name="${name}">${Object.entries(options)
   .map(([k, v]) => `<option value="${k}" ${k === value ? "selected" : ""}>${v}</option>`).join("")}</select></label>`;
@@ -42,6 +45,7 @@ export const enqueue = (work, button) => (queue = queue.then(() => guard(work, b
 
 document.addEventListener("click", (event) => {
   const button = event.target.closest("[data-act]");
+  if (button?.dataset.act === "go-to") return $(button.dataset.to)?.scrollIntoView({ block: "start", behavior: "smooth" });
   if (button) { event.preventDefault(); enqueue(() => actions[button.dataset.act](button), button); }
 });
 document.addEventListener("submit", (event) => {

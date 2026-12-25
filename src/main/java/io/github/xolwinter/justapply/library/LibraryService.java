@@ -24,7 +24,7 @@ public class LibraryService {
     }
 
     public ExperienceDetails details(long id) {
-        return new ExperienceDetails(experiences.get(id), facts.of(id), questions.of(id));
+        return new ExperienceDetails(experiences.get(id), facts.of(id), questions.of(id), questions.countUnused(id));
     }
 
     ExperienceDetails create(Experience experience) {
@@ -69,6 +69,7 @@ public class LibraryService {
         experiences.get(experienceId);
         facts.deleteProposed(experienceId);
         questions.deleteUnanswered(experienceId);
+        questions.markUsed(experienceId);
         Set<String> knownFacts = facts.of(experienceId).stream().map(f -> key(f.text())).collect(toSet());
         newFacts.stream().filter(f -> !f.text().isEmpty() && knownFacts.add(key(f.text())))
                 .forEach(f -> facts.add(experienceId, f));
