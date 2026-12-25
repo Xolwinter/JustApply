@@ -61,7 +61,8 @@ document.addEventListener("change", (event) => {
 let home;
 function route() {
   const [, name = home, id] = location.hash.split("/");
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === name));
+  const section = ["cv", "form"].includes(name) ? "apply" : name;
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === section));
   enqueue(async () => {
     const screen = screens[id ? name + "/id" : name];
     if (!screen) return void (location.hash = "#/" + home);

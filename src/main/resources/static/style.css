@@ -42,6 +42,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:1px 0;transi
 .line{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:7px 0}
 .line input[type=checkbox]{margin-top:11px}.line textarea{min-height:0;field-sizing:content;resize:none}
 .line .flag{grid-column:2/-1}.line.todo textarea{border-color:#d99a3d;background:#fffaf1}
+.answer{min-height:0;field-sizing:content}.answer.todo{border-color:#d99a3d;background:#fffaf1}
 .block{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
 iframe{border:0;background:#fff;display:block;transform-origin:0 0}
 .sheet{overflow:hidden;border:1px solid var(--line);background:#fff;position:relative}.sticky{position:sticky;top:16px}

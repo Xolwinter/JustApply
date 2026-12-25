@@ -76,8 +76,9 @@ final class LineCheck {
     }
 
     private static boolean startsSentence(String text, MatchResult match) {
-        String before = text.substring(0, match.start()).stripTrailing();
-        return before.isEmpty() || ".:!?;•–—".indexOf(before.charAt(before.length() - 1)) >= 0;
+        String all = text.substring(0, match.start());
+        String before = all.stripTrailing();
+        return before.isEmpty() || all.indexOf('\n', before.length()) >= 0 || ".:!?;•–—-*".indexOf(before.charAt(before.length() - 1)) >= 0;
     }
 
     private static Set<String> words(String text) {
