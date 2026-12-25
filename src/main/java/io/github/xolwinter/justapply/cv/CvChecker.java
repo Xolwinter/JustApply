@@ -62,14 +62,15 @@ public class CvChecker {
 
     private static Line sentence(Line line, Map<Long, Fact> usable, String context) {
         List<Long> ids = line.factIds().stream().filter(usable::containsKey).toList();
-        return new Line(line.text(), ids, line.ok(), line.text().isEmpty() ? List.of()
-                : LineCheck.sentence(line.text(), texts(ids, usable), context));
+        return new Line(line.text(), line.factIds(), line.ok(), line.text().isEmpty() ? List.of()
+                : LineCheck.sentence(line.text(), texts(ids, usable), context),
+                line.baseline());
     }
 
     private static Line skill(Line line, Map<Long, Fact> usable) {
         List<Long> ids = line.factIds().stream().filter(usable::containsKey).toList();
-        return new Line(line.text(), ids, line.ok(), line.text().isEmpty() ? List.of()
-                : LineCheck.skill(line.text(), texts(ids, usable)));
+        return new Line(line.text(), line.factIds(), line.ok(), line.text().isEmpty() ? List.of()
+                : LineCheck.skill(line.text(), texts(ids, usable)), line.baseline());
     }
 
     private static List<String> texts(List<Long> ids, Map<Long, Fact> facts) {

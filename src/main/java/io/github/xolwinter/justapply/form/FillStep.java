@@ -86,7 +86,7 @@ class FillStep implements AiStep {
         for (Answer answer : requireNonNullElse(answers.answers(), List.<Answer>of())) {
             int index = answer.field() - 1;
             if (index >= 0 && index < fields.size()) {
-                fields.set(index, fields.get(index).with(new Line(answer.text(), answer.factIds(), false, null)));
+                fields.set(index, fields.get(index).with(Line.written(answer.text(), answer.factIds())));
             }
         }
         return forms.save(id, new Form(fields));

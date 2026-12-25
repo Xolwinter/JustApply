@@ -79,6 +79,16 @@ public class LibraryService {
         return details(experienceId);
     }
 
+    /** Adds facts to confirm, leaving out those already known. Returns the ids of the ones that matter, new or known. */
+    public List<Long> propose(long experienceId, List<Fact> newFacts) {
+        experiences.get(experienceId);
+        Set<String> wanted = newFacts.stream().map(f -> key(f.text())).filter(k -> !k.isEmpty()).collect(toSet());
+        Set<String> known = facts.of(experienceId).stream().map(f -> key(f.text())).collect(toSet());
+        newFacts.stream().filter(f -> !f.text().isEmpty() && known.add(key(f.text())))
+                .forEach(f -> facts.add(experienceId, f));
+        return facts.of(experienceId).stream().filter(f -> wanted.contains(key(f.text()))).map(Fact::id).toList();
+    }
+
     private static String key(String text) {
         return text.toLowerCase(Locale.ROOT);
     }
