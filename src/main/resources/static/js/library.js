@@ -4,6 +4,7 @@ import { aiButtons, steps } from "./ai.js";
 const KINDS = { job: "Job", project: "Project", education: "Education", certification: "Certification", volunteering: "Volunteering" };
 const DATE = 'pattern="\\d{4}(-\\d{2})?" title="Write dates as 2024-09."';
 let exp = null, editingRaw = false;
+const revisited = new Set(); // handled questions the person has opened again
 
 screens.library = async () => {
   const list = await api("GET", "experiences");
@@ -21,7 +22,7 @@ screens.library = async () => {
 
 screens["library/id"] = async (id) => {
   exp = await api("GET", "experiences/" + id);
-  editingRaw = !exp.raw;
+  editingRaw = !exp.raw; revisited.clear();
   draw();
 };
 
@@ -48,7 +49,8 @@ function highlighted(raw, facts) {
 function draw() {
   const e = exp, by = (status) => e.facts.filter((f) => f.status === status);
   const confirmed = by("confirmed"), proposed = by("proposed"), solid = proposed.filter((f) => f.grounded).length;
-  const open = e.questions.filter((q) => q.status === "open"), answered = e.questions.filter((q) => q.status === "answered");
+  const isOpen = (q) => q.status === "open" || revisited.has(q.id);
+  const open = e.questions.filter(isOpen), handled = e.questions.filter((q) => !isOpen(q));
   main.innerHTML = `<div class="head"><h1>${h(e.title || "New experience")}</h1>
     <button class="quiet danger" data-act="del-exp">Delete</button></div>
     <form class="panel" data-save="exp"><div class="grid">${select("Type", "kind", e.kind, KINDS)}
@@ -60,12 +62,13 @@ function draw() {
         <p class="soft small gap">The AI reads this text but never changes it.</p>`
         : `<div class="source">${highlighted(e.raw, e.facts)}</div>`}
         <div class="gap">${aiButtons("enhance", e.facts.length ? "Look again" : "Find facts and gaps")}</div></section>
-      ${answered.length ? `<section class="panel"><h2>Your answers</h2><ul class="list">${answered.map((q) => `<li><div class="soft small">${h(q.question)}</div>${h(q.answer)}
-        <button class="quiet small" data-act="reopen" data-id="${q.id}">Change</button></li>`).join("")}</ul></section>` : ""}
+      ${handled.length ? `<section class="panel"><h2>Questions you have seen</h2><ul class="list">${handled.map((q) => `<li><div class="soft small">${h(q.question)}</div>
+        ${q.status === "answered" ? h(q.answer) : `<span class="tag">Skipped</span>`}
+        <button class="quiet small" data-act="reopen" data-id="${q.id}" aria-label="${q.status === "answered" ? "Change" : "Answer"}: ${h(q.question)}">${q.status === "answered" ? "Change" : "Answer"}</button></li>`).join("")}</ul></section>` : ""}
     </div><div>
-      ${open.length ? `<section class="panel"><h2>What is missing</h2><ul class="list">${open.map((q) => `<li><label>${h(q.question)}<textarea rows="2" id="q${q.id}">${h(q.answer)}</textarea></label>
+      ${open.length ? `<section class="panel"><h2>What is missing</h2><ul class="list">${open.map((q) => `<li><label>${h(q.question)}<textarea rows="2" id="q${q.id}" data-change="keep-answer" data-id="${q.id}">${h(q.answer)}</textarea></label>
         ${q.why ? `<p class="soft small">${h(q.why)}</p>` : ""}<div class="row"><button data-act="answer" data-id="${q.id}">Save answer</button><button class="quiet" data-act="skip" data-id="${q.id}">Skip</button></div></li>`).join("")}</ul>
-        <p class="soft small">After answering, look again to turn your answers into facts.</p></section>` : ""}
+        <p class="soft small">Your answers are kept as you go. When you are done, look again to turn them into facts.</p></section>` : ""}
       ${proposed.length ? `<section class="panel"><div class="head" style="margin:0"><h2>Is this true?</h2>${solid > 1 ? `<button data-act="confirm-all">Confirm the ${solid} found in your text</button>` : ""}</div>
         <ul class="list">${proposed.map((f) => fact(f, `<button data-act="fact" data-id="${f.id}" data-status="confirmed">Yes</button><button class="quiet" data-act="fact" data-id="${f.id}" data-status="rejected">No</button>`)).join("")}</ul></section>` : ""}
       <section class="panel"><h2>Confirmed facts</h2><p class="soft small">Your CVs are written from these only.</p>
@@ -78,7 +81,7 @@ const show = (data) => { exp = data; draw(); };
 steps.enhance = {
   id: () => exp.id,
   received(data) {
-    editingRaw = false; show(data);
+    editingRaw = false; revisited.clear(); show(data);
     toast(`${data.facts.filter((f) => f.status === "proposed").length} facts to review`);
   },
 };
@@ -103,9 +106,22 @@ Object.assign(actions, {
     for (const f of exp.facts.filter((f) => f.status === "proposed" && f.grounded)) last = await api("PATCH", "facts/" + f.id, { status: "confirmed" });
     show(last);
   },
-  async answer(button) { show(await api("PATCH", "questions/" + button.dataset.id, { answer: $("#q" + button.dataset.id).value, status: "answered" })); },
-  async skip(button) { show(await api("PATCH", "questions/" + button.dataset.id, { status: "skipped" })); },
-  async reopen(button) { show(await api("PATCH", "questions/" + button.dataset.id, { status: "open" })); },
+  // Leaving the box keeps the answer without moving anything, so the other questions stay in place.
+  async "keep-answer"(input) {
+    const answer = input.value.trim();
+    exp = await api("PATCH", "questions/" + input.dataset.id, { answer, status: answer ? "answered" : "open" });
+    revisited.add(+input.dataset.id);
+    toast("Saved");
+  },
+  async answer(button) {
+    const data = await api("PATCH", "questions/" + button.dataset.id, { answer: $("#q" + button.dataset.id).value, status: "answered" });
+    revisited.delete(+button.dataset.id); show(data);
+  },
+  async skip(button) {
+    const data = await api("PATCH", "questions/" + button.dataset.id, { status: "skipped" });
+    revisited.delete(+button.dataset.id); show(data);
+  },
+  reopen(button) { revisited.add(+button.dataset.id); draw(); $("#q" + button.dataset.id).focus(); },
   import() {
     const input = Object.assign(document.createElement("input"), { type: "file", accept: ".json" });
     input.onchange = () => enqueue(async () => {

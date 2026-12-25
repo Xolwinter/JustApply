@@ -34,7 +34,8 @@ class QuestionRepository {
                 .params(q.answer(), q.status().name(), q.id()).update();
     }
 
-    void deleteOpen(long experienceId) {
-        jdbc.sql("DELETE FROM questions WHERE experience_id = ? AND status = 'OPEN'").param(experienceId).update();
+    /** A question with an answer is always kept, even when it is open again. */
+    void deleteUnanswered(long experienceId) {
+        jdbc.sql("DELETE FROM questions WHERE experience_id = ? AND status = 'OPEN' AND answer = ''").param(experienceId).update();
     }
 }

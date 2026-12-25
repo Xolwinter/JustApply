@@ -68,7 +68,7 @@ public class LibraryService {
     public ExperienceDetails replaceSuggestions(long experienceId, List<Fact> newFacts, List<Question> newQuestions) {
         experiences.get(experienceId);
         facts.deleteProposed(experienceId);
-        questions.deleteOpen(experienceId);
+        questions.deleteUnanswered(experienceId);
         Set<String> knownFacts = facts.of(experienceId).stream().map(f -> key(f.text())).collect(toSet());
         newFacts.stream().filter(f -> !f.text().isEmpty() && knownFacts.add(key(f.text())))
                 .forEach(f -> facts.add(experienceId, f));

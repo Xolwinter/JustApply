@@ -57,6 +57,16 @@ class EnhanceTest extends ApiTest {
     }
 
     @Test
+    void lookingAgainNeverDeletesAnAnswer() throws Exception {
+        long question = paste(ANSWER).get("questions").get(0).get("id").asLong();
+        ok("PATCH", "/api/questions/" + question, Map.of("answer", "Five people", "status", "open"));
+        var questions = paste("""
+                {"facts": [], "questions": [{"question": "How long did it last?"}]}""").get("questions");
+        assertThat(questions.size()).isEqualTo(2);
+        assertThat(questions.get(0).get("answer").asString()).isEqualTo("Five people");
+    }
+
+    @Test
     void hiddenNamesNeverReachThePrompt() throws Exception {
         ok("PUT", "/api/profile", Map.of("name", "Zoé Secret", "hide", "bigcorp => a large retailer"));
         assertThat(get("/api/ai/enhance/" + id + "/prompt").get("prompt").asString())
