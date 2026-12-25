@@ -1,0 +1,13 @@
+server:
+  address: 127.0.0.1 # never reachable from another computer
+  port: ${PORT:8765}
+
+spring:
+  application.name: JustApply
+  main.banner-mode: "off"
+  datasource:
+    url: jdbc:sqlite:data/justapply.db?foreign_keys=on
+    hikari.maximum-pool-size: 1 # SQLite has a single writer
+  jackson.property-naming-strategy: SNAKE_CASE
+
+logging.level.root: warn
