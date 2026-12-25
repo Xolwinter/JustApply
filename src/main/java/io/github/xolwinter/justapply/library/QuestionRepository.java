@@ -30,8 +30,21 @@ class QuestionRepository {
     }
 
     void update(Question q) {
-        jdbc.sql("UPDATE questions SET answer = ?, status = ? WHERE id = ?")
-                .params(q.answer(), q.status().name(), q.id()).update();
+        jdbc.sql("""
+                UPDATE questions SET used = CASE WHEN answer = :answer THEN used ELSE 0 END,
+                  answer = :answer, status = :status WHERE id = :id
+                """).param("answer", q.answer()).param("status", q.status().name()).param("id", q.id()).update();
+    }
+
+    /** Answers the AI has not read yet. */
+    int countUnused(long experienceId) {
+        return jdbc.sql("SELECT count(*) FROM questions WHERE experience_id = ? AND status = 'ANSWERED' AND used = 0")
+                .param(experienceId).query(Integer.class).single();
+    }
+
+    void markUsed(long experienceId) {
+        jdbc.sql("UPDATE questions SET used = 1 WHERE experience_id = ? AND status = 'ANSWERED'")
+                .param(experienceId).update();
     }
 
     /** A question with an answer is always kept, even when it is open again. */

@@ -1,4 +1,4 @@
-import { $, actions, api, field, h, main, savers, screens, select } from "./core.js";
+import { $, actions, api, field, h, main, nextStep, savers, screens, select } from "./core.js";
 import { aiButtons, steps } from "./ai.js";
 
 const STATUS = { covered: ["good", "Covered"], partial: ["warn", "Partly"], gap: ["bad", "Gap"] };
@@ -29,18 +29,25 @@ const choices = (highlight) => `<div class="row gap">${Object.entries(NEEDS).map
 
 function needsPanel() {
   if (job.needs && !choosing) return `<section class="panel"><div class="head" style="margin:0"><div><h2>Your tools for this job</h2>
-    <p class="soft small">This application asks for: ${NEEDS[job.needs].toLowerCase()}. <button class="quiet small" data-act="rechoose">Change</button></p></div>
-    <div class="row">${Object.entries(TOOLS[job.needs]).map(([tool, name]) => `<a class="btn main" href="#/${tool}/${job.id}">Open ${name}</a>`).join("")}</div></div></section>`;
+    <p class="soft small">This application asks for: ${NEEDS[job.needs].toLowerCase()}. <button class="quiet small" data-act="rechoose">Change</button></p></div></div></section>`;
   if (job.suggestion && !choosing) return `<section class="panel"><h2>Last time, ${h(job.site)} asked for: ${NEEDS[job.suggestion].toLowerCase()}</h2>
     <p class="soft">Is it the same this time?</p><div class="row gap"><button class="main" data-act="choose" data-needs="${job.suggestion}">Yes, continue</button>
     <button data-act="rechoose">No, choose again</button></div></section>`;
   return `<section class="panel"><h2>What does this application ask for?</h2>${job.site ? `<p class="soft small">Your choice is remembered for ${h(job.site)}.</p>` : ""}${choices(job.needs)}</section>`;
 }
 
+function whatNow() {
+  if (!job.ad) return nextStep("paste the link and the full text of the job ad, then click outside the box.");
+  if (!job.needs || choosing) return nextStep(job.suggestion && !choosing ? `confirm what ${h(job.site)} asks for.` : "choose what this application asks for.");
+  return nextStep(job.needs === "both" ? "write your CV and your form answers." : job.needs === "cv" ? "write your CV." : "write your form answers.",
+    `<div class="row">${Object.entries(TOOLS[job.needs]).map(([tool, name]) => `<a class="btn main" href="#/${tool}/${job.id}">Open ${name}</a>`).join("")}</div>`);
+}
+
 function draw() {
   const requirements = job.analysis?.requirements;
   main.innerHTML = `<div class="head"><h1>${h(job.role || "New application")}${job.company ? ` <span class="soft">at ${h(job.company)}</span>` : ""}</h1>
     <button class="quiet danger" data-act="del-job">Delete</button></div>
+    ${whatNow()}
     <form class="panel" data-save="job">${field("Link to the job", "url", job.url, 'placeholder="https://" inputmode="url"')}
       <label class="gap">Job ad<textarea name="ad" rows="${requirements ? 4 : 9}" placeholder="Paste the full text of the ad">${h(job.ad)}</textarea></label>
       <div class="grid gap">${field("Role", "role", job.role)}${field("Company", "company", job.company)}

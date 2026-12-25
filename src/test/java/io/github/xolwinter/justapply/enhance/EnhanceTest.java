@@ -67,6 +67,16 @@ class EnhanceTest extends ApiTest {
     }
 
     @Test
+    void countsTheAnswersNotYetTurnedIntoFacts() throws Exception {
+        long question = paste(ANSWER).get("questions").get(0).get("id").asLong();
+        var answered = ok("PATCH", "/api/questions/" + question, Map.of("answer", "Five", "status", "answered"));
+        assertThat(answered.get("unused_answers").asInt()).isEqualTo(1);
+        assertThat(paste("{\"facts\": []}").get("unused_answers").asInt()).isZero();
+        assertThat(ok("PATCH", "/api/questions/" + question, Map.of("answer", "Six")).get("unused_answers").asInt())
+                .as("a changed answer has to be read again").isEqualTo(1);
+    }
+
+    @Test
     void hiddenNamesNeverReachThePrompt() throws Exception {
         ok("PUT", "/api/profile", Map.of("name", "Zoé Secret", "hide", "bigcorp => a large retailer"));
         assertThat(get("/api/ai/enhance/" + id + "/prompt").get("prompt").asString())

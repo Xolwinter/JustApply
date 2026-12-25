@@ -1,4 +1,4 @@
-import { $, actions, api, h, main, screens, toast } from "./core.js";
+import { $, actions, api, h, main, nextStep, screens, toast } from "./core.js";
 import { aiButtons, steps } from "./ai.js";
 import { toolHeader } from "./application.js";
 
@@ -26,10 +26,17 @@ const box = (f, i) => {
       <button class="quiet danger" style="margin-left:auto" data-act="box-remove" data-i="${i}">Remove</button></div></section>`;
 };
 
+function whatNow() {
+  const written = form.fields.filter((f) => f.answer.text), doubtful = written.filter((f) => f.answer.flags.length && !f.answer.ok).length;
+  if (!job.ad) return nextStep("paste the job ad first.", `<a class="btn main" href="#/apply/${job.id}">Go to the job</a>`);
+  if (!written.length) return nextStep("make these boxes match the ones on the website, then write the answers.");
+  if (doubtful) return nextStep(`check the ${doubtful === 1 ? "answer" : `${doubtful} answers`} in orange. Correct the text, or tick “I can defend this”.`);
+  return nextStep("read each answer, then copy it into the website.");
+}
+
 function draw() {
-  main.innerHTML = `${toolHeader(job, "form", "Form answers")}
-    <section class="panel"><div class="head" style="margin:0"><h2>List the boxes the website asks you to fill in</h2>${aiButtons("fill", form.fields.some((f) => f.answer.text) ? "Write them again" : "Write the answers")}</div>
-    ${job.ad ? "" : `<p class="flag">Paste the job ad on the job page first.</p>`}</section>
+  main.innerHTML = `${toolHeader(job, "form", "Form answers")}${whatNow()}
+    <section class="panel"><div class="head" style="margin:0"><h2>List the boxes the website asks you to fill in</h2>${aiButtons("fill", form.fields.some((f) => f.answer.text) ? "Write them again" : "Write the answers")}</div></section>
     ${form.fields.map(box).join("")}
     <button class="gap" data-act="box-add">Add a box</button>`;
 }

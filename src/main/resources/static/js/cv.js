@@ -1,4 +1,4 @@
-import { $, actions, api, h, main, savers, screens, select } from "./core.js";
+import { $, actions, api, h, main, nextStep, savers, screens, select } from "./core.js";
 import { aiButtons, steps } from "./ai.js";
 import { toolHeader } from "./application.js";
 
@@ -12,7 +12,8 @@ screens["cv/id"] = async (id) => {
 };
 
 function draw() {
-  main.innerHTML = `${toolHeader(job, "cv", "Your CV")}
+  main.innerHTML = `${toolHeader(job, "cv", "Your CV")}<div id="next">${cv.content ? "" : job.ad ? nextStep("draft your CV from your confirmed facts.")
+      : nextStep("paste the job ad first.", `<a class="btn main" href="#/apply/${job.id}">Go to the job</a>`)}</div>
     <section class="panel"><div class="head" style="margin:0"><h2>${cv.content ? "Not happy with it?" : "Start from your confirmed facts"}</h2>${aiButtons("draft", cv.content ? "Write a new draft" : "Draft my CV")}</div></section>
     ${cv.content ? `<div class="two gap"><div class="panel" id="editor"></div><div class="sticky"><form data-save="look"><div class="grid">
       ${select("Style", "style", cv.style, { modern: "Modern", classic: "Classic", compact: "Compact" })}
@@ -44,6 +45,8 @@ function drawEditor() {
     ${skills.map((g, i) => `<div class="block"><strong>${h(g.group)}</strong>${g.items.map((s, j) => line(`skills.${i}.items.${j}`, s, "Skill")).join("")}</div>`).join("")}`;
   const left = lines.filter((l) => l.flags.length && !l.ok).length + experiences.filter((e) => e.title_flags.length && !e.title_ok).length;
   $("#left").textContent = left ? `${left} flagged line${left > 1 ? "s" : ""} still to check before you send this CV.` : "";
+  $("#next").innerHTML = left ? nextStep(`check the ${left === 1 ? "line" : `${left} lines`} in orange. Reword, remove or tick ${left === 1 ? "it" : "each one"}.`)
+    : nextStep("read your CV once more, then save it as a PDF.");
 }
 
 /** Shows the real printed page, scaled to fit, and estimates its length. */

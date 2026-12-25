@@ -1,16 +1,21 @@
-import { $, actions, api, enqueue, field, h, main, savers, screens, select, toast } from "./core.js";
+import { $, actions, api, enqueue, field, h, main, nextStep, savers, screens, select, toast } from "./core.js";
 import { aiButtons, steps } from "./ai.js";
 
 const KINDS = { job: "Job", project: "Project", education: "Education", certification: "Certification", volunteering: "Volunteering" };
 const DATE = 'pattern="\\d{4}(-\\d{2})?" title="Write dates as 2024-09."';
+const DEGREES = ["education", "certification"]; // complete without a story or facts
 let exp = null, editingRaw = false;
 const revisited = new Set(); // handled questions the person has opened again
 
 screens.library = async () => {
   const list = await api("GET", "experiences");
   const add = `<button class="main" data-act="add-exp">Add an experience</button>`;
+  const unfinished = list.find((e) => e.proposed || e.open_questions || (!e.confirmed && !DEGREES.includes(e.kind)));
+  const next = !list.length ? "" : unfinished
+    ? nextStep(`finish “${h(unfinished.title || "Untitled")}”.`, `<a class="btn main" href="#/library/${unfinished.id}">Open it</a>`)
+    : nextStep("your library is ready. Add another experience, or apply for a job.", `<button class="main" data-act="add-job">Create an application</button>`);
   main.innerHTML = `<div class="head"><h1>Your library</h1>
-    <div class="row"><button class="quiet" data-act="import">Import</button><a class="btn quiet" href="/api/export">Export</a>${add}</div></div>
+    <div class="row"><button class="quiet" data-act="import">Import</button><a class="btn quiet" href="/api/export">Export</a>${add}</div></div>${next}
     ${list.length ? `<div class="items">${list.map((e) => `<a class="item" href="#/library/${e.id}">
       <div><strong>${h(e.title || "Untitled")}</strong>
       <div class="soft small">${h([KINDS[e.kind], e.organisation, [e.start, e.end].filter(Boolean).join(" to ")].filter(Boolean).join(" · "))}</div></div>
@@ -46,6 +51,25 @@ function highlighted(raw, facts) {
   return out + h(raw.slice(from));
 }
 
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const goTo = (id, label) => `<button class="main" data-act="go-to" data-to="#${id}">${label}</button>`;
+
+function whatNow(proposed, open, confirmed) {
+  const waiting = open.filter((q) => !q.answer).length, unused = exp.unused_answers;
+  if (proposed) return nextStep(`check ${plural(proposed, "fact")}. Say yes only to what is true.`, goTo("review", "Check them"));
+  if (waiting) return nextStep(`answer the useful questions${unused ? `. You have answered ${unused}` : ""}.`,
+    `<div class="row">${goTo("questions", "See the questions")}<button data-act="skip-rest">Skip the ${waiting} left</button></div>`);
+  if (unused) return nextStep(`turn your ${plural(unused, "answer")} into facts.`, aiButtons("enhance", "Look again"));
+  if (confirmed || DEGREES.includes(exp.kind)) return nextStep("this experience is ready. Add another one, or apply for a job.",
+    `<div class="row"><button data-act="add-exp">Add an experience</button><button class="main" data-act="add-job">Create an application</button></div>`);
+  return exp.raw ? nextStep("find the facts in your story, and what is missing.", aiButtons("enhance", "Find facts and gaps"))
+    : nextStep("tell the story in your words, then click outside the box.");
+}
+const refreshNext = () => {
+  const count = (status) => exp.facts.filter((f) => f.status === status).length;
+  $("#next").innerHTML = whatNow(count("proposed"), exp.questions.filter((q) => q.status === "open"), count("confirmed"));
+};
+
 function draw() {
   const e = exp, by = (status) => e.facts.filter((f) => f.status === status);
   const confirmed = by("confirmed"), proposed = by("proposed"), solid = proposed.filter((f) => f.grounded).length;
@@ -53,6 +77,7 @@ function draw() {
   const open = e.questions.filter(isOpen), handled = e.questions.filter((q) => !isOpen(q));
   main.innerHTML = `<div class="head"><h1>${h(e.title || "New experience")}</h1>
     <button class="quiet danger" data-act="del-exp">Delete</button></div>
+    <div id="next"></div>
     <form class="panel" data-save="exp"><div class="grid">${select("Type", "kind", e.kind, KINDS)}
       ${field("Title", "title", e.title)}${field("Organisation", "organisation", e.organisation)}${field("Place", "location", e.location)}
       ${field("Start", "start", e.start, `placeholder="2024-09" ${DATE}`)}${field("End (empty if ongoing)", "end", e.end, `placeholder="2026-12" ${DATE}`)}</div></form>
@@ -66,15 +91,16 @@ function draw() {
         ${q.status === "answered" ? h(q.answer) : `<span class="tag">Skipped</span>`}
         <button class="quiet small" data-act="reopen" data-id="${q.id}" aria-label="${q.status === "answered" ? "Change" : "Answer"}: ${h(q.question)}">${q.status === "answered" ? "Change" : "Answer"}</button></li>`).join("")}</ul></section>` : ""}
     </div><div>
-      ${open.length ? `<section class="panel"><h2>What is missing</h2><ul class="list">${open.map((q) => `<li><label>${h(q.question)}<textarea rows="2" id="q${q.id}" data-change="keep-answer" data-id="${q.id}">${h(q.answer)}</textarea></label>
+      ${open.length ? `<section class="panel" id="questions"><h2>What is missing</h2><ul class="list">${open.map((q) => `<li><label>${h(q.question)}<textarea rows="2" id="q${q.id}" data-change="keep-answer" data-id="${q.id}">${h(q.answer)}</textarea></label>
         ${q.why ? `<p class="soft small">${h(q.why)}</p>` : ""}<div class="row"><button data-act="answer" data-id="${q.id}">Save answer</button><button class="quiet" data-act="skip" data-id="${q.id}">Skip</button></div></li>`).join("")}</ul>
         <p class="soft small">Your answers are kept as you go. When you are done, look again to turn them into facts.</p></section>` : ""}
-      ${proposed.length ? `<section class="panel"><div class="head" style="margin:0"><h2>Is this true?</h2>${solid > 1 ? `<button data-act="confirm-all">Confirm the ${solid} found in your text</button>` : ""}</div>
+      ${proposed.length ? `<section class="panel" id="review"><div class="head" style="margin:0"><h2>Is this true?</h2>${solid > 1 ? `<button data-act="confirm-all">Confirm the ${solid} found in your text</button>` : ""}</div>
         <ul class="list">${proposed.map((f) => fact(f, `<button data-act="fact" data-id="${f.id}" data-status="confirmed">Yes</button><button class="quiet" data-act="fact" data-id="${f.id}" data-status="rejected">No</button>`)).join("")}</ul></section>` : ""}
       <section class="panel"><h2>Confirmed facts</h2><p class="soft small">Your CVs are written from these only.</p>
         ${confirmed.length ? `<ul class="list">${confirmed.map((f) => fact(f, `<button class="quiet danger" data-act="fact" data-id="${f.id}" data-status="rejected">Remove</button>`)).join("")}</ul>` : ""}
         <form class="row gap" data-submit="add-fact"><input name="text" aria-label="New fact" placeholder="Add a fact yourself" style="flex:1 1 200px"><button>Add</button></form></section>
     </div></div>`;
+  refreshNext();
 }
 const show = (data) => { exp = data; draw(); };
 
@@ -89,6 +115,7 @@ steps.enhance = {
 savers.exp = async (name, value) => {
   exp = await api("PATCH", "experiences/" + exp.id, { [name]: value });
   if (name === "title") $("h1").textContent = exp.title || "New experience";
+  if (name === "raw" || name === "kind") refreshNext();
 };
 
 Object.assign(actions, {
@@ -111,7 +138,12 @@ Object.assign(actions, {
     const answer = input.value.trim();
     exp = await api("PATCH", "questions/" + input.dataset.id, { answer, status: answer ? "answered" : "open" });
     revisited.add(+input.dataset.id);
-    toast("Saved");
+    refreshNext(); toast("Saved");
+  },
+  async "skip-rest"() {
+    let last;
+    for (const q of exp.questions.filter((q) => q.status === "open" && !q.answer)) last = await api("PATCH", "questions/" + q.id, { status: "skipped" });
+    show(last);
   },
   async answer(button) {
     const data = await api("PATCH", "questions/" + button.dataset.id, { answer: $("#q" + button.dataset.id).value, status: "answered" });
